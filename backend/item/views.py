@@ -303,6 +303,10 @@ def _archive_social_candidate(cand, source):
     author = cand.get('screen_name') or ''
     url = f'https://x.com/{author}/status/{tweet_id}' if author else f'https://x.com/i/status/{tweet_id}'
 
+    from .social_queue import is_external_id_dismissed
+    if is_external_id_dismissed('twitter', tweet_id):
+        return 'skipped'
+
     existing = _find_item_by_url(url)
     if existing and _item_has_preview(existing):
         return 'skipped'
@@ -3846,11 +3850,15 @@ class ItemViewSet(viewsets.ReadOnlyModelViewSet):
             logging.exception('Account retweets scan (%s) failed for %s', fetch_method, screen_name)
             return Response({'detail': f'Failed to fetch: {e}'}, status=status.HTTP_502_BAD_GATEWAY)
 
+        from .social_queue import is_external_id_dismissed
         already_archived = result.get('already_archived', 0)
         created_items = []
         for rt in result.get('retweets', []):
             author = rt.get('screen_name') or ''
             tweet_id = rt.get('tweet_id')
+            if is_external_id_dismissed('twitter', tweet_id):
+                already_archived += 1
+                continue
             url = f'https://x.com/{author}/status/{tweet_id}' if author else f'https://x.com/i/status/{tweet_id}'
             existing = _find_item_by_url(url)
             if existing and _item_has_preview(existing):
@@ -3961,11 +3969,15 @@ class ItemViewSet(viewsets.ReadOnlyModelViewSet):
             return Response({'detail': f'Failed to fetch: {e}'}, status=status.HTTP_502_BAD_GATEWAY)
         _save_bookmarks_resume_cursor(resume_cursor)
 
+        from .social_queue import is_external_id_dismissed
         already_archived = 0
         created_items = []
         for cand in candidates:
             author = cand.get('screen_name') or ''
             tweet_id = cand.get('tweet_id')
+            if is_external_id_dismissed('twitter', tweet_id):
+                already_archived += 1
+                continue
             url = f'https://x.com/{author}/status/{tweet_id}' if author else f'https://x.com/i/status/{tweet_id}'
             existing = _find_item_by_url(url)
             if existing and _item_has_preview(existing):
@@ -4257,10 +4269,18 @@ class ItemViewSet(viewsets.ReadOnlyModelViewSet):
 
     @action(detail=True, methods=['delete'], url_path='delete_item')
     def delete_item(self, request, pk=None):
-        """Delete the Item and all associated preview images from the database."""
+        """Delete the Item and all associated preview images from the database.
+
+        Records a permanent 'skipped' tombstone in SocialFetchQueueItem for
+        social-sourced items (Twitter/Pixiv/Poipiku) so future scans/pollers
+        never re-fetch or re-queue the deleted post.
+        """
+        from .social_queue import mark_item_dismissed
+
         item = self.get_object()
         try:
             item_id = item.id
+            mark_item_dismissed(item)
             item.delete()
             return Response({'status': 'deleted', 'id': item_id})
         except Exception as e:
@@ -5976,6 +5996,12 @@ class ItemViewSet(viewsets.ReadOnlyModelViewSet):
 
             target.translation_caches.all().delete()
             target.save()
+
+            # Record tombstones for merged-away source items so their original
+            # posts aren't re-fetched as duplicates by future scans/pollers.
+            from .social_queue import mark_item_dismissed
+            for src_item in Item.objects.filter(id__in=source_ids):
+                mark_item_dismissed(src_item)
 
             # Delete source items (cascades any remaining source PreviewImages / caches)
             Item.objects.filter(id__in=source_ids).delete()

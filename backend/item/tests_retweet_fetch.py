@@ -253,3 +253,78 @@ class ScanAccountRetweetsViewTestCase(TestCase):
         item = Item.objects.get(external_id=777)
         self.assertEqual(item.artist, 'pw_artist')
 
+    @patch('item.views._have_twitter_creds', return_value=True)
+    @patch('item.views.fetch_account_retweets')
+    def test_deleted_item_is_never_refetched_or_requeued(self, mock_fetch, mock_creds):
+        from item.views import _known_twitter_ids, _archive_social_candidate
+
+        # 1. Item fetched from AzureLaneBot RT scan with a saved preview image
+        item = Item.objects.create(
+            external_id=9876543210,
+            source='twitter_rt',
+            artist='AzureLaneBot',
+            link='https://x.com/AzureLaneBot/status/9876543210',
+        )
+        PreviewImage.objects.create(item=item, order=0, data=b'fake-img', content_type='image/jpeg')
+
+        # 2. User deletes the item via delete_item endpoint
+        del_resp = self.client.delete(f'/api/items/{item.id}/delete_item/')
+        self.assertEqual(del_resp.status_code, 200)
+        self.assertFalse(Item.objects.filter(pk=item.id).exists())
+
+        # 3. A permanent 'skipped' tombstone row must exist in SocialFetchQueueItem
+        tombstone = SocialFetchQueueItem.objects.get(platform='twitter', external_id=9876543210)
+        self.assertEqual(tombstone.status, 'skipped')
+
+        # 4. _known_twitter_ids() must include the deleted tweet ID (int and str)
+        known = _known_twitter_ids()
+        self.assertIn(9876543210, known)
+        self.assertIn('9876543210', known)
+
+        # 5. Even if a fetcher returns that tweet again, scan_account_retweets and
+        #    _archive_social_candidate must skip it without recreating an Item
+        cand = {
+            "tweet_id": "9876543210",
+            "screen_name": "AzureLaneBot",
+            "media_urls": ["https://pbs.twimg.com/media/al.jpg"],
+            "description": "Bot post",
+        }
+        mock_fetch.return_value = {
+            "screen_name": "AzureLaneBot",
+            "pages_fetched": 1,
+            "already_archived": 0,
+            "retweets": [cand],
+        }
+        scan_resp = self.client.post('/api/items/scan_account_retweets/', {'screen_name': 'AzureLaneBot'}, format='json')
+        self.assertEqual(scan_resp.status_code, 200)
+        self.assertEqual(scan_resp.json()['items'], [])
+        self.assertEqual(scan_resp.json()['already_archived'], 1)
+        self.assertEqual(Item.objects.filter(external_id=9876543210).count(), 0)
+
+        self.assertEqual(_archive_social_candidate(cand, source='twitter_rt'), 'skipped')
+        self.assertEqual(Item.objects.filter(external_id=9876543210).count(), 0)
+
+    def test_delete_item_records_tombstones_for_pixiv_and_poipiku(self):
+        pix = Item.objects.create(
+            external_id=12345678,
+            source='pixiv_bookmark',
+            artist='pix_artist',
+            link='https://www.pixiv.net/artworks/12345678',
+        )
+        poi = Item.objects.create(
+            external_id=87654321,
+            source='poipiku_bookmark',
+            artist='poi_artist',
+            link='https://poipiku.com/999/87654321.html',
+        )
+        self.assertEqual(self.client.delete(f'/api/items/{pix.id}/delete_item/').status_code, 200)
+        self.assertEqual(self.client.delete(f'/api/items/{poi.id}/delete_item/').status_code, 200)
+        self.assertEqual(
+            SocialFetchQueueItem.objects.get(platform='pixiv', external_id=12345678).status,
+            'skipped',
+        )
+        self.assertEqual(
+            SocialFetchQueueItem.objects.get(platform='poipiku', external_id=87654321).status,
+            'skipped',
+        )
+
