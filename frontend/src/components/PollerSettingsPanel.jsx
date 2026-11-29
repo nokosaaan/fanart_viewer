@@ -21,6 +21,8 @@ export default function PollerSettingsPanel({ platform, label }) {
   const [saving, setSaving] = useState(false)
   const [notice, setNotice] = useState('')
   const [error, setError] = useState('')
+  const [bgWorker, setBgWorker] = useState(null)
+  const [bgSaving, setBgSaving] = useState(false)
 
   const load = useCallback(async () => {
     try {
@@ -34,7 +36,31 @@ export default function PollerSettingsPanel({ platform, label }) {
         setBackfillPages(j.backfill_pages_per_tick)
       }
     } catch (_) {}
+    try {
+      const w = await fetch('/api/items/auto_fetch_worker/', { cache: 'no-store', credentials: 'same-origin' })
+      if (w.ok) setBgWorker(await w.json())
+    } catch (_) {}
   }, [platform])
+
+  async function updateBgWorker(patch) {
+    setBgSaving(true)
+    setError('')
+    setNotice('')
+    try {
+      const r = await fetch('/api/items/auto_fetch_worker/', {
+        method: 'POST', headers: HEADERS, credentials: 'same-origin',
+        body: JSON.stringify(patch),
+      })
+      const j = await r.json().catch(() => ({}))
+      if (!r.ok) throw new Error(j.detail || `設定の保存に失敗しました (${r.status})`)
+      setBgWorker(j)
+      setNotice(patch.shutdown ? 'バックグラウンド常駐プロセスの終了を要求しました。' : 'バックグラウンド設定を保存しました。')
+    } catch (e) {
+      setError(e.message)
+    } finally {
+      setBgSaving(false)
+    }
+  }
 
   useEffect(() => { load() }, [load])
 
@@ -134,6 +160,57 @@ export default function PollerSettingsPanel({ platform, label }) {
       >
         {saving ? '保存中…' : '頻度・件数を保存'}
       </button>
+
+      {bgWorker && (
+        <div style={{ marginTop: 14, paddingTop: 12, borderTop: '1px solid #334155' }}>
+          <div style={{ fontSize: 12, fontWeight: 700, color: '#94a3b8', marginBottom: 8 }}>
+            バックグラウンド常駐・画像自動fetch設定（全プラットフォーム共通）
+          </div>
+          <label style={{ display: 'flex', alignItems: 'center', gap: 8, cursor: 'pointer', marginBottom: 6 }}>
+            <input
+              type="checkbox"
+              disabled={bgSaving}
+              checked={Boolean(bgWorker.keep_running_in_background)}
+              onChange={e => updateBgWorker({ keep_running_in_background: e.target.checked })}
+            />
+            <strong style={{ fontSize: 13 }}>ウィンドウを閉じてもバックグラウンドで常駐して自動取得を続ける</strong>
+          </label>
+          <div style={{ fontSize: 12, color: '#94a3b8', marginBottom: 10, paddingLeft: 22 }}>
+            オンにすると、fanart_viewer を閉じても裏のワーカースレッドが常駐して自動取得を継続します（再起動時は常駐中のバックエンドに即座に再接続します）。
+          </div>
+
+          <label style={{ display: 'flex', alignItems: 'center', gap: 8, cursor: 'pointer', marginBottom: 4 }}>
+            <input
+              type="checkbox"
+              disabled={bgSaving}
+              checked={Boolean(bgWorker.enabled)}
+              onChange={e => updateBgWorker({ enabled: e.target.checked })}
+            />
+            <strong style={{ fontSize: 13 }}>未取得アイテムの画像もバックグラウンドで自動fetchする</strong>
+          </label>
+          <div style={{ fontSize: 12, color: '#94a3b8', paddingLeft: 22, marginBottom: 8 }}>
+            Pixiv / Poipiku は Playwright、Twitter は標準経路、それ以外は gallery-dl で自動取得・保存します（未取得 {bgWorker.pending_count ?? 0}件）。
+          </div>
+
+          {bgWorker.keep_running_in_background && (
+            <div style={{ paddingLeft: 22 }}>
+              <button
+                type="button"
+                className="btn"
+                disabled={bgSaving}
+                style={{ fontSize: 12, padding: '4px 10px', background: '#7f1d1d', color: '#fecaca' }}
+                onClick={() => {
+                  if (window.confirm('バックグラウンド常駐をオフにして、常駐プロセスを終了しますか？')) {
+                    updateBgWorker({ keep_running_in_background: false, enabled: false, shutdown: true })
+                  }
+                }}
+              >
+                常駐をオフにして完全終了
+              </button>
+            </div>
+          )}
+        </div>
+      )}
     </div>
   )
 }

@@ -4304,8 +4304,10 @@ class ItemViewSet(viewsets.ReadOnlyModelViewSet):
 
         data = request.data if isinstance(request.data, dict) else {}
         enabled = data.get('enabled') if 'enabled' in data else None
+        keep_bg = data.get('keep_running_in_background') if 'keep_running_in_background' in data else None
         interval_seconds = data.get('interval_seconds') if 'interval_seconds' in data else None
         reset_failed = bool(data.get('reset_failed', False))
+        do_shutdown = bool(data.get('shutdown', False))
         try:
             if interval_seconds is not None:
                 interval_seconds = int(interval_seconds)
@@ -4314,9 +4316,12 @@ class ItemViewSet(viewsets.ReadOnlyModelViewSet):
 
         state = auto_fetch_worker.update_settings(
             enabled=enabled,
+            keep_running_in_background=keep_bg,
             interval_seconds=interval_seconds,
             reset_failed=reset_failed,
         )
+        if do_shutdown:
+            state['shutdown_requested'] = auto_fetch_worker.request_shutdown()
         return Response(state)
 
     @action(detail=False, methods=['get', 'post'], url_path='multi_image_curation')

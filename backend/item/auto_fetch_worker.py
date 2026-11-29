@@ -32,8 +32,10 @@ _stop_event = threading.Event()
 _thread = None
 
 _enabled = False
+_keep_running_in_background = False
 _interval_seconds = DEFAULT_INTERVAL_SECONDS
 _config_loaded = False
+_shutdown_callback = None
 
 _failed_ids = set()
 _processed_count = 0
@@ -76,7 +78,7 @@ def _config_path() -> Path:
 
 
 def _load_config_locked():
-    global _enabled, _interval_seconds, _config_loaded
+    global _enabled, _keep_running_in_background, _interval_seconds, _config_loaded
     if _config_loaded:
         return
     _config_loaded = True
@@ -86,6 +88,7 @@ def _load_config_locked():
             data = json.loads(cfg.read_text(encoding='utf-8'))
             if isinstance(data, dict):
                 _enabled = bool(data.get('enabled', False))
+                _keep_running_in_background = bool(data.get('keep_running_in_background', False))
                 iv = data.get('interval_seconds')
                 if isinstance(iv, int) and iv >= 1:
                     _interval_seconds = max(1, min(iv, 300))
@@ -98,11 +101,44 @@ def _save_config_locked():
         cfg = _config_path()
         cfg.parent.mkdir(parents=True, exist_ok=True)
         cfg.write_text(
-            json.dumps({'enabled': _enabled, 'interval_seconds': _interval_seconds}, indent=2),
+            json.dumps({
+                'enabled': _enabled,
+                'keep_running_in_background': _keep_running_in_background,
+                'interval_seconds': _interval_seconds,
+            }, indent=2),
             encoding='utf-8',
         )
     except Exception:
         logger.warning('auto_fetch_worker: failed to persist config', exc_info=True)
+
+
+def is_background_resident_enabled() -> bool:
+    """Return True if the app should stay resident in the background after the
+    desktop window closes so pollers and auto-fetch keep running.
+    """
+    with _lock:
+        _load_config_locked()
+        return bool(_keep_running_in_background)
+
+
+def register_shutdown_callback(cb):
+    """Register launcher callback invoked when a client requests full process
+    shutdown (e.g. turning off background resident mode from a re-opened window).
+    """
+    global _shutdown_callback
+    with _lock:
+        _shutdown_callback = cb
+
+
+def request_shutdown() -> bool:
+    """Stop the worker thread and invoke the launcher shutdown callback if set."""
+    with _lock:
+        _stop_event.set()
+        cb = _shutdown_callback
+    if cb is not None:
+        threading.Thread(target=cb, name='resident-shutdown', daemon=True).start()
+        return True
+    return False
 
 
 def _pending_queryset(exclude_failed=True):
@@ -234,6 +270,7 @@ def get_status() -> dict:
         running = _thread is not None and _thread.is_alive()
         snapshot = {
             'enabled': _enabled,
+            'keep_running_in_background': _keep_running_in_background,
             'running': running,
             'interval_seconds': _interval_seconds,
             'failed_count': len(_failed_ids),
@@ -253,8 +290,13 @@ def get_status() -> dict:
     return snapshot
 
 
-def update_settings(enabled=None, interval_seconds=None, reset_failed=False) -> dict:
-    global _enabled, _interval_seconds, _last_error
+def update_settings(
+    enabled=None,
+    keep_running_in_background=None,
+    interval_seconds=None,
+    reset_failed=False,
+) -> dict:
+    global _enabled, _keep_running_in_background, _interval_seconds, _last_error
     with _lock:
         _load_config_locked()
         if reset_failed:
@@ -262,6 +304,8 @@ def update_settings(enabled=None, interval_seconds=None, reset_failed=False) -> 
             _last_error = ''
         if interval_seconds is not None:
             _interval_seconds = max(1, min(int(interval_seconds), 300))
+        if keep_running_in_background is not None:
+            _keep_running_in_background = bool(keep_running_in_background)
         if enabled is not None:
             new_enabled = bool(enabled)
             if new_enabled and not _enabled:

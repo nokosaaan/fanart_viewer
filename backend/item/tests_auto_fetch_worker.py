@@ -98,3 +98,33 @@ class AutoFetchWorkerTestCase(TestCase):
         r2 = self.client.post('/api/items/auto_fetch_worker/', {'enabled': False}, format='json')
         self.assertEqual(r2.status_code, 200)
         self.assertFalse(r2.json()['enabled'])
+
+    def test_background_resident_mode_and_shutdown_callback(self):
+        self.assertFalse(auto_fetch_worker.is_background_resident_enabled())
+
+        r1 = self.client.post(
+            '/api/items/auto_fetch_worker/',
+            {'keep_running_in_background': True},
+            format='json',
+        )
+        self.assertEqual(r1.status_code, 200)
+        self.assertTrue(r1.json()['keep_running_in_background'])
+        self.assertTrue(auto_fetch_worker.is_background_resident_enabled())
+
+        # Verify persistence across config reload
+        auto_fetch_worker._config_loaded = False
+        self.assertTrue(auto_fetch_worker.is_background_resident_enabled())
+
+        called = []
+        auto_fetch_worker.register_shutdown_callback(lambda: called.append(True))
+        try:
+            r2 = self.client.post(
+                '/api/items/auto_fetch_worker/',
+                {'keep_running_in_background': False, 'shutdown': True},
+                format='json',
+            )
+            self.assertEqual(r2.status_code, 200)
+            self.assertFalse(r2.json()['keep_running_in_background'])
+            self.assertTrue(r2.json()['shutdown_requested'])
+        finally:
+            auto_fetch_worker.register_shutdown_callback(None)

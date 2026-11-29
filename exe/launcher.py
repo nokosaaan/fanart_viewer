@@ -461,6 +461,10 @@ def _start_backend(window):
         PollerSettings.objects.get_or_create(platform='pixiv', defaults={'enabled': False})
         PollerSettings.objects.get_or_create(platform='poipiku', defaults={'enabled': False})
 
+        from item import auto_fetch_worker
+
+        auto_fetch_worker.register_shutdown_callback(_shutdown_all)
+
         from waitress import serve
 
         from backend.wsgi import application
@@ -530,28 +534,26 @@ def _run_training_mode():
         sys.exit(1)
 
 
-def _on_window_closed():
-    """Fires once the pywebview window is actually gone. Closing the
-    window used to be assumed equivalent to the process exiting outright
-    (the poller/server threads are daemons, so in principle they don't
-    keep the interpreter alive on their own) -- but that assumption is
-    exactly what let a poller thread (or, worse, an actual OS child
-    process -- a browser_login.py login window left open counts as one;
-    child processes on Windows are NOT killed just because their parent
-    exited) keep running invisibly after the window closed, doing real
-    work with no UI left to show for it. This makes shutdown explicit
-    instead of assumed:
-      1. Signal every _poller_loop to stop at its next wake-up (near-
-         immediate, not "whenever its current interval happens to elapse"
-         -- see _shutdown_event).
-      2. Best-effort close any browser_login.py login window still open
-         (a real, separate Chromium process this app launched).
-      3. Force the process to actually exit shortly after, in case
-         webview.start() itself doesn't return promptly on this platform/
-         backend for some other reason -- os._exit() skips normal Python
-         interpreter teardown on purpose: there is nothing left needing a
-         graceful shutdown by this point, and the whole point here is an
-         unconditional guarantee that nothing survives the window closing.
+def _is_backend_already_running() -> bool:
+    """Return True if a resident fanart_viewer backend is already listening on
+    HOST:PORT (started by an earlier launch with keep_running_in_background=True).
+    """
+    import urllib.error
+    import urllib.request
+
+    url = f'http://{HOST}:{PORT}/'
+    try:
+        urllib.request.urlopen(url, timeout=0.8)
+        return True
+    except urllib.error.HTTPError:
+        return True
+    except Exception:
+        return False
+
+
+def _shutdown_all():
+    """Stop all background pollers/workers, close any open login browser, and
+    exit the process cleanly.
     """
     _shutdown_event.set()
     try:
@@ -568,11 +570,56 @@ def _on_window_closed():
     threading.Thread(target=_force_exit_soon, daemon=True).start()
 
 
+def _on_window_closed():
+    """Fires once the pywebview window is actually gone.
+
+    When the user has opted into background resident mode
+    (`auto_fetch_worker.is_background_resident_enabled()`), keep the server,
+    social pollers, and auto-fetch worker alive in the background (only closing
+    any stray browser_login window). Re-launching fanart_viewer will attach to
+    this already-running backend immediately.
+
+    Otherwise (the default), shut everything down and exit cleanly.
+    """
+    keep_bg = False
+    try:
+        from item import auto_fetch_worker
+
+        keep_bg = auto_fetch_worker.is_background_resident_enabled()
+    except Exception:
+        keep_bg = False
+
+    if keep_bg:
+        logging.getLogger(__name__).info(
+            'Window closed with keep_running_in_background=True; keeping pollers/workers resident.'
+        )
+        try:
+            from item import browser_login
+
+            browser_login.shutdown()
+        except Exception:
+            logging.getLogger(__name__).exception('browser_login.shutdown failed during background minimize')
+        return
+
+    _shutdown_all()
+
+
 if __name__ == '__main__':
     if IS_TRAINING_MODE:
         _run_training_mode()
     else:
         import webview  # noqa: E402
+
+        if _is_backend_already_running():
+            # A resident background instance is already serving on HOST:PORT —
+            # attach a fresh window directly to it instead of starting a second
+            # backend/poller process.
+            if pyi_splash:
+                pyi_splash.close()
+            url = f'http://{HOST}:{PORT}/'
+            window = webview.create_window('fanart_viewer', url=url, width=1280, height=860)
+            webview.start(private_mode=False)
+            os._exit(0)
 
         window = webview.create_window('fanart_viewer', html=_LOADING_HTML, width=1280, height=860)
         window.events.closed += _on_window_closed
@@ -582,10 +629,14 @@ if __name__ == '__main__':
         # frontend's own "ask once, remember forever" gates re-trigger on
         # every single launch instead of actually remembering anything.
         webview.start(_start_backend, args=(window,), private_mode=False)
-        # webview.start() blocks until the window is closed. It returning
-        # here should end the process on its own (every background thread
-        # started in _start_backend is a daemon) -- but _on_window_closed
-        # above (fired by pywebview itself, not this line) no longer just
-        # trusts that: it explicitly stops the pollers and force-exits
-        # shortly after, so this line finishing (or not) doesn't matter
-        # either way.
+
+        # If the user closed the window while background resident mode is ON,
+        # keep the main thread alive so the daemon poller/worker/server threads
+        # continue running until a shutdown is requested.
+        try:
+            from item import auto_fetch_worker
+
+            if auto_fetch_worker.is_background_resident_enabled() and not _shutdown_event.is_set():
+                _shutdown_event.wait()
+        except Exception:
+            pass
