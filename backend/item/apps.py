@@ -11,3 +11,8 @@ class ItemConfig(AppConfig):
             migrate_legacy_keys()
         except Exception:
             pass
+        try:
+            from . import auto_fetch_worker
+            auto_fetch_worker.maybe_autostart()
+        except Exception:
+            pass

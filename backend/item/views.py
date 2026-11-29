@@ -4287,6 +4287,38 @@ class ItemViewSet(viewsets.ReadOnlyModelViewSet):
             logging.exception('Failed to delete Item %s', pk)
             return Response({'detail': 'Failed to delete item', 'error': str(e)}, status=status.HTTP_500_INTERNAL_SERVER_ERROR)
 
+    @action(detail=False, methods=['get', 'post'], url_path='auto_fetch_worker')
+    def auto_fetch_worker_view(self, request):
+        """Get status or toggle ON/OFF the background auto-fetch worker that
+        automatically fetches and saves preview images for preview-less Items.
+
+        Domain routing in the worker:
+          - Pixiv / Poipiku -> playwright
+          - Twitter / X     -> default cascade
+          - Other sites     -> gallery-dl
+        """
+        from . import auto_fetch_worker
+
+        if request.method == 'GET':
+            return Response(auto_fetch_worker.get_status())
+
+        data = request.data if isinstance(request.data, dict) else {}
+        enabled = data.get('enabled') if 'enabled' in data else None
+        interval_seconds = data.get('interval_seconds') if 'interval_seconds' in data else None
+        reset_failed = bool(data.get('reset_failed', False))
+        try:
+            if interval_seconds is not None:
+                interval_seconds = int(interval_seconds)
+        except (TypeError, ValueError):
+            return Response({'detail': 'interval_seconds must be an integer'}, status=status.HTTP_400_BAD_REQUEST)
+
+        state = auto_fetch_worker.update_settings(
+            enabled=enabled,
+            interval_seconds=interval_seconds,
+            reset_failed=reset_failed,
+        )
+        return Response(state)
+
     @action(detail=False, methods=['get', 'post'], url_path='multi_image_curation')
     def multi_image_curation(self, request):
         """Get or update dismissed (kept as-is) multi-image item IDs.

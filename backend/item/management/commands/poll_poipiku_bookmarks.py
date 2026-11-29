@@ -222,7 +222,7 @@ class Command(BaseCommand):
             # in views.py), so no force_method override is needed here the
             # way Pixiv needs 'playwright' -- this whole command only ever
             # fetches poipiku.com links anyway.
-            response = _call_fetch_and_save_preview(item.pk, {'url': url})
+            response = _call_fetch_and_save_preview(item.pk, {'url': url, 'force_method': 'playwright'})
             return 200 <= response.status_code < 300
         except Exception:
             logger.exception('poll_poipiku_bookmarks: fetch failed for item %s (%s)', item.pk, url)

@@ -353,13 +353,29 @@ function AppMain({ role, onLogout }){
   // `pendingItems` is a snapshot taken at click time (see FetchQueueManager),
   // so subsequent pagination/filter changes while this runs don't retarget
   // an already-started run.
+  function resolveAutoFetchMethod(url){
+    try{
+      const host = new URL(url || '').hostname.toLowerCase()
+      if(host === 'pixiv.net' || host.endsWith('.pixiv.net') || host === 'pximg.net' || host.endsWith('.pximg.net') || host === 'poipiku.com' || host.endsWith('.poipiku.com')){
+        return 'playwright'
+      }
+      if(host === 'twitter.com' || host.endsWith('.twitter.com') || host === 'x.com' || host.endsWith('.x.com')){
+        return undefined
+      }
+      return 'gallerydl'
+    }catch(_){
+      return 'gallerydl'
+    }
+  }
+
   async function runBulkFetch(pendingItems, forceMethod){
     if(bulkFetchRunning || !pendingItems || pendingItems.length === 0) return
     // Same mapping ScrollList.jsx's own per-item dropdown uses: 'html' is
     // this app's existing default cascade (direct-image URL, then HTML
     // og:image scrape), so only 'api'/'playwright'/'gallerydl' are ever passed
-    // through as an explicit override.
-    const forceMethodParam = (forceMethod === 'api' || forceMethod === 'playwright' || forceMethod === 'gallerydl') ? forceMethod : undefined
+    // through as an explicit override. 'auto' resolves per-item by domain.
+    const isAuto = forceMethod === 'auto'
+    const fixedForceMethodParam = (forceMethod === 'api' || forceMethod === 'playwright' || forceMethod === 'gallerydl') ? forceMethod : undefined
     bulkFetchCancelledRef.current = false
     bulkFetchAbortRef.current = new AbortController()
     setBulkFetchRunning(true)
@@ -376,6 +392,7 @@ function AppMain({ role, onLogout }){
       }
       setBulkFetchProgress({ done: i, total: pendingItems.length })
       const it = pendingItems[i]
+      const forceMethodParam = isAuto ? resolveAutoFetchMethod(it.link) : fixedForceMethodParam
       try{
         let streamedForThisItem = 0
         const res = await fetchPreviewCandidates(it.id, it.link, {
