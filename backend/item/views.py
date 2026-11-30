@@ -211,7 +211,9 @@ def _call_fetch_and_save_preview(item_id, data=None):
     purely about the attribute existing for that check to run against at
     all, not about what it's actually used for.
     """
-    request = SimpleNamespace(data=data or {}, query_params={})
+    from django.http import QueryDict
+
+    request = SimpleNamespace(data=data or {}, query_params=QueryDict(''))
     view = ItemViewSet()
     view.request = request
     view.kwargs = {'pk': str(item_id)}
@@ -2944,7 +2946,9 @@ class ItemViewSet(viewsets.ReadOnlyModelViewSet):
 
     def get_queryset(self):
         qs = super().get_queryset()
-        terms = [t.strip() for t in self.request.query_params.getlist('q') if t and t.strip()]
+        qp = getattr(self.request, 'query_params', None)
+        raw_q = qp.getlist('q') if hasattr(qp, 'getlist') else ([qp.get('q')] if isinstance(qp, dict) and qp.get('q') else [])
+        terms = [t.strip() for t in raw_q if t and t.strip()]
         for term in terms:
             qs = qs.filter(
                 Q(artist__icontains=term)

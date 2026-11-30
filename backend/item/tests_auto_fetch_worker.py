@@ -128,3 +128,17 @@ class AutoFetchWorkerTestCase(TestCase):
             self.assertTrue(r2.json()['shutdown_requested'])
         finally:
             auto_fetch_worker.register_shutdown_callback(None)
+
+    def test_call_fetch_and_save_preview_uses_querydict_without_attribute_error(self):
+        """Regression test: _call_fetch_and_save_preview must not crash in
+        ItemViewSet.get_queryset() with AttributeError ('dict' has no getlist).
+        """
+        from item.views import _call_fetch_and_save_preview
+
+        it = Item.objects.create(external_id=999, source='twitter_bookmark', link='https://x.com/u/status/999')
+        with patch('item.views.validate_url'), \
+             patch('item.views._fetch_image_via_requests', return_value=(b'\xff\xd8\xff' + b'0' * 15000, 'image/jpeg')), \
+             patch('item.views.optimize_image_data', side_effect=lambda b, ct: (b, ct)):
+            resp = _call_fetch_and_save_preview(it.pk, {'url': it.link})
+        self.assertEqual(resp.status_code, 200)
+        self.assertTrue(it.preview_images.exists())
