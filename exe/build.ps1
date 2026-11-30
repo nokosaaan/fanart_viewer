@@ -105,9 +105,26 @@ function Sync-AppCodeAndFrontend {
     }
 }
 
+function Stop-RunningFanartViewer {
+    $procs = Get-Process -Name "fanart_viewer" -ErrorAction SilentlyContinue
+    if ($procs) {
+        Write-Host "Stopping running fanart_viewer process(es) so dist/ can be updated..." -ForegroundColor Yellow
+        $procs | Stop-Process -Force -ErrorAction SilentlyContinue
+        # Wait briefly for Windows to release the file lock on fanart_viewer.exe
+        for ($i = 0; $i -lt 15; $i++) {
+            if (-not (Get-Process -Name "fanart_viewer" -ErrorAction SilentlyContinue)) {
+                break
+            }
+            Start-Sleep -Milliseconds 200
+        }
+        Start-Sleep -Milliseconds 300
+    }
+}
+
 Ensure-TorWindowsBundle
 
 if ($Clean) {
+    Stop-RunningFanartViewer
     Write-Host "Clean build: removing build and dist directories..."
     Remove-Item -Recurse -Force build, dist -ErrorAction SilentlyContinue
 }
@@ -162,6 +179,8 @@ if ($Upx) {
 else {
     $env:ENABLE_UPX = "0"
 }
+
+Stop-RunningFanartViewer
 
 # Built from the checked-in fanart_viewer.spec, not plain CLI flags -- see
 # that file's header comment for why (collect_submodules('item.migrations')
