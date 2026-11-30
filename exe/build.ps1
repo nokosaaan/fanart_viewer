@@ -157,6 +157,7 @@ if ($CanFastSync) {
 }
 
 if ($CanFastSync) {
+    Stop-RunningFanartViewer
     $sw = [System.Diagnostics.Stopwatch]::StartNew()
     Write-Host "Fast sync build: base executable is up to date. Updating backend & frontend files only (-Full to force PyInstaller, -Clean to wipe)..."
     Sync-AppCodeAndFrontend

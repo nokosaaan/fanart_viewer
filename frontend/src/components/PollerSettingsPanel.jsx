@@ -173,7 +173,14 @@ export default function PollerSettingsPanel({ platform, label }) {
             <strong style={{ fontSize: 13 }}>ウィンドウを閉じてもバックグラウンドで常駐して自動取得を続ける</strong>
           </label>
           <div style={{ fontSize: 12, color: '#94a3b8', marginBottom: 8, paddingLeft: 22 }}>
-            オンにすると、fanart_viewer を閉じてもバックグラウンドワーカーが常駐し、新規取得・未取得アイテム（現在 {bgWorker.pending_count ?? 0}件）の画像fetchを継続します（Pixiv/Poipiku→Playwright、Twitter→標準、その他→gallery-dl）。
+            オンにすると、fanart_viewer を閉じてもバックグラウンドワーカーが常駐し、新規取得・未取得アイテム（現在 {bgWorker.pending_count ?? 0}件
+            {bgWorker.saved_count > 0 ? ` / 保存済 ${bgWorker.saved_count}件` : ''}
+            {bgWorker.failed_count > 0 ? ` / 失敗 ${bgWorker.failed_count}件` : ''}
+            {bgWorker.current_item_id ? ` / 処理中 #${bgWorker.current_item_id} (${bgWorker.current_method})` : ''}
+            ）の画像fetchを継続します（Pixiv/Poipiku→Playwright、Twitter→標準、その他→gallery-dl）。
+            {bgWorker.last_error && (
+              <div style={{ color: '#f87171', marginTop: 4 }}>直近エラー: {bgWorker.last_error}</div>
+            )}
           </div>
 
           {bgWorker.keep_running_in_background && (

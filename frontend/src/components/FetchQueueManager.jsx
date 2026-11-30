@@ -277,6 +277,7 @@ export default function FetchQueueManager({ queue, onRemove, onClose, currentPag
               {workerState.saved_count > 0 ? ` / 保存済 ${workerState.saved_count}件` : ''}
               {workerState.failed_count > 0 ? ` / 失敗 ${workerState.failed_count}件` : ''}
               {workerState.current_item_id ? ` · 処理中 #${workerState.current_item_id} (${workerState.current_method})` : ''}
+              {workerState.last_error ? ` · 直近エラー: ${workerState.last_error}` : ''}
             </span>
           )}
           {workerState && workerState.failed_count > 0 && (
