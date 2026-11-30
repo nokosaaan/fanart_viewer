@@ -134,6 +134,9 @@ base_hiddenimports = [
     'item.models',
     'item.urls',
     'item.auth_urls',
+    'item.auto_fetch_worker',
+    'item.anime_segmenter',
+    'item.sam_segmenter',
     'item.extractors',
     'item.extractors.dynamic_reader',
 ]

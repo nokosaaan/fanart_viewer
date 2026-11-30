@@ -31,7 +31,7 @@ _lock = threading.Lock()
 _stop_event = threading.Event()
 _thread = None
 
-_enabled = False
+_enabled = True
 _keep_running_in_background = False
 _interval_seconds = DEFAULT_INTERVAL_SECONDS
 _config_loaded = False
@@ -87,13 +87,13 @@ def _load_config_locked():
         if cfg.exists():
             data = json.loads(cfg.read_text(encoding='utf-8'))
             if isinstance(data, dict):
-                _enabled = bool(data.get('enabled', False))
+                _enabled = bool(data.get('enabled', True))
                 _keep_running_in_background = bool(data.get('keep_running_in_background', False))
                 iv = data.get('interval_seconds')
                 if isinstance(iv, int) and iv >= 1:
                     _interval_seconds = max(1, min(iv, 300))
     except Exception:
-        logger.debug('auto_fetch_worker: failed to load config, defaulting to OFF', exc_info=True)
+        logger.debug('auto_fetch_worker: failed to load config, using defaults', exc_info=True)
 
 
 def _save_config_locked():
@@ -167,7 +167,7 @@ def _process_one_item() -> bool:
     from .models import Item
     from .views import _call_fetch_and_save_preview
 
-    item = _pending_queryset(exclude_failed=True).order_by('id').first()
+    item = _pending_queryset(exclude_failed=True).order_by('-id').first()
     if item is None:
         return False
 
@@ -320,12 +320,14 @@ def update_settings(
 
 
 def maybe_autostart():
-    """Called from AppConfig.ready() to resume the worker if previously enabled."""
-    argv = ' '.join(sys.argv).lower()
-    if any(cmd in argv for cmd in ('test', 'migrate', 'makemigrations', 'collectstatic', 'shell', 'check')):
+    """Called from AppConfig.ready() / launcher.py to start the background
+    auto-fetch worker when enabled (enabled by default).
+    """
+    args = ' '.join(sys.argv[1:]).lower()
+    if any(cmd in args for cmd in ('test', 'migrate', 'makemigrations', 'collectstatic', 'shell', 'check')):
         return
     # Under Django runserver autoreloader, only start in the actual serving child
-    if 'runserver' in argv and os.environ.get('RUN_MAIN') != 'true':
+    if 'runserver' in args and os.environ.get('RUN_MAIN') != 'true':
         return
     with _lock:
         _load_config_locked()

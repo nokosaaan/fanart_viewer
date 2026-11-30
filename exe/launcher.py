@@ -464,6 +464,7 @@ def _start_backend(window):
         from item import auto_fetch_worker
 
         auto_fetch_worker.register_shutdown_callback(_shutdown_all)
+        auto_fetch_worker.maybe_autostart()
 
         from waitress import serve
 
@@ -587,6 +588,7 @@ def _on_window_closed():
 
         keep_bg = auto_fetch_worker.is_background_resident_enabled()
     except Exception:
+        logging.getLogger(__name__).exception('Failed to read auto_fetch_worker background resident setting')
         keep_bg = False
 
     if keep_bg:

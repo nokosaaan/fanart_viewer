@@ -163,10 +163,7 @@ export default function PollerSettingsPanel({ platform, label }) {
 
       {bgWorker && (
         <div style={{ marginTop: 14, paddingTop: 12, borderTop: '1px solid #334155' }}>
-          <div style={{ fontSize: 12, fontWeight: 700, color: '#94a3b8', marginBottom: 8 }}>
-            バックグラウンド常駐・画像自動fetch設定（全プラットフォーム共通）
-          </div>
-          <label style={{ display: 'flex', alignItems: 'center', gap: 8, cursor: 'pointer', marginBottom: 6 }}>
+          <label style={{ display: 'flex', alignItems: 'center', gap: 8, cursor: 'pointer', marginBottom: 4 }}>
             <input
               type="checkbox"
               disabled={bgSaving}
@@ -175,21 +172,8 @@ export default function PollerSettingsPanel({ platform, label }) {
             />
             <strong style={{ fontSize: 13 }}>ウィンドウを閉じてもバックグラウンドで常駐して自動取得を続ける</strong>
           </label>
-          <div style={{ fontSize: 12, color: '#94a3b8', marginBottom: 10, paddingLeft: 22 }}>
-            オンにすると、fanart_viewer を閉じても裏のワーカースレッドが常駐して自動取得を継続します（再起動時は常駐中のバックエンドに即座に再接続します）。
-          </div>
-
-          <label style={{ display: 'flex', alignItems: 'center', gap: 8, cursor: 'pointer', marginBottom: 4 }}>
-            <input
-              type="checkbox"
-              disabled={bgSaving}
-              checked={Boolean(bgWorker.enabled)}
-              onChange={e => updateBgWorker({ enabled: e.target.checked })}
-            />
-            <strong style={{ fontSize: 13 }}>未取得アイテムの画像もバックグラウンドで自動fetchする</strong>
-          </label>
-          <div style={{ fontSize: 12, color: '#94a3b8', paddingLeft: 22, marginBottom: 8 }}>
-            Pixiv / Poipiku は Playwright、Twitter は標準経路、それ以外は gallery-dl で自動取得・保存します（未取得 {bgWorker.pending_count ?? 0}件）。
+          <div style={{ fontSize: 12, color: '#94a3b8', marginBottom: 8, paddingLeft: 22 }}>
+            オンにすると、fanart_viewer を閉じてもバックグラウンドワーカーが常駐し、新規取得・未取得アイテム（現在 {bgWorker.pending_count ?? 0}件）の画像fetchを継続します（Pixiv/Poipiku→Playwright、Twitter→標準、その他→gallery-dl）。
           </div>
 
           {bgWorker.keep_running_in_background && (
@@ -201,7 +185,7 @@ export default function PollerSettingsPanel({ platform, label }) {
                 style={{ fontSize: 12, padding: '4px 10px', background: '#7f1d1d', color: '#fecaca' }}
                 onClick={() => {
                   if (window.confirm('バックグラウンド常駐をオフにして、常駐プロセスを終了しますか？')) {
-                    updateBgWorker({ keep_running_in_background: false, enabled: false, shutdown: true })
+                    updateBgWorker({ keep_running_in_background: false, shutdown: true })
                   }
                 }}
               >

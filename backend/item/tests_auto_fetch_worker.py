@@ -69,10 +69,10 @@ class AutoFetchWorkerTestCase(TestCase):
             self.assertFalse(auto_fetch_worker._process_one_item())
 
         self.assertEqual(calls, [
-            (pix.pk, {'url': pix.link, 'force_method': 'playwright'}),
-            (poi.pk, {'url': poi.link, 'force_method': 'playwright'}),
-            (tw.pk, {'url': tw.link}),
             (other.pk, {'url': other.link, 'force_method': 'gallerydl'}),
+            (tw.pk, {'url': tw.link}),
+            (poi.pk, {'url': poi.link, 'force_method': 'playwright'}),
+            (pix.pk, {'url': pix.link, 'force_method': 'playwright'}),
         ])
         st = auto_fetch_worker.get_status()
         self.assertEqual(st['saved_count'], 3)
