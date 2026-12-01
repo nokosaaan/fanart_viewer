@@ -53,60 +53,6 @@ export default function FetchQueueManager({ queue, onRemove, onClose, currentPag
   // domains, so there's no single "right" auto-default to pick for the
   // whole batch — the user picks one explicitly instead).
   const [bulkFetchMethod, setBulkFetchMethod] = useState('auto')
-  const [workerState, setWorkerState] = useState(null)
-  const [workerBusy, setWorkerBusy] = useState(false)
-
-  // Poll background auto-fetch worker status while this panel is open
-  React.useEffect(() => {
-    let alive = true
-    const fetchStatus = () => {
-      fetch('/api/items/auto_fetch_worker/', { cache: 'no-store', credentials: 'same-origin' })
-        .then(r => r.ok ? r.json() : null)
-        .then(data => { if (alive && data) setWorkerState(data) })
-        .catch(() => {})
-    }
-    fetchStatus()
-    const timer = setInterval(fetchStatus, 4000)
-    return () => { alive = false; clearInterval(timer) }
-  }, [])
-
-  async function toggleAutoWorker(nextEnabled) {
-    setWorkerBusy(true)
-    try {
-      const resp = await fetch('/api/items/auto_fetch_worker/', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        credentials: 'same-origin',
-        body: JSON.stringify({ enabled: nextEnabled }),
-      })
-      if (resp.ok) {
-        const data = await resp.json()
-        setWorkerState(data)
-      }
-    } catch (_) {}
-    finally {
-      setWorkerBusy(false)
-    }
-  }
-
-  async function resetAutoWorkerFailed() {
-    setWorkerBusy(true)
-    try {
-      const resp = await fetch('/api/items/auto_fetch_worker/', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        credentials: 'same-origin',
-        body: JSON.stringify({ reset_failed: true }),
-      })
-      if (resp.ok) {
-        const data = await resp.json()
-        setWorkerState(data)
-      }
-    } catch (_) {}
-    finally {
-      setWorkerBusy(false)
-    }
-  }
 
   const openEntry = queue.find(q => q.id === openId) || null
 
@@ -252,49 +198,6 @@ export default function FetchQueueManager({ queue, onRemove, onClose, currentPag
         <div className="cgm-panel-header">
           <strong>取得キュー ({queue.length}件)</strong>
           <button className="cgm-panel-close" onClick={onClose}>✕</button>
-        </div>
-
-        <div className="cgm-panel-search" style={{display:'flex', alignItems:'center', gap:10, flexWrap:'wrap', borderBottom:'1px solid #334155', paddingBottom:8}}>
-          <button
-            type="button"
-            className="btn"
-            disabled={workerBusy || workerState === null}
-            onClick={() => toggleAutoWorker(!(workerState && workerState.enabled))}
-            style={{
-              background: workerState && workerState.enabled ? '#16a34a' : '#334155',
-              color: '#fff',
-              fontWeight: 600,
-              fontSize: 12,
-              padding: '4px 10px',
-            }}
-            title="未取得アイテムの画像をバックグラウンドで自動fetch・保存するワーカーのON/OFFを切り替えます"
-          >
-            🤖 自動Fetch Worker: {workerState && workerState.enabled ? 'ON' : 'OFF'}
-          </button>
-          {workerState && (
-            <span style={{fontSize:12, color:'#94a3b8'}}>
-              未取得 {workerState.pending_count ?? 0}件
-              {workerState.saved_count > 0 ? ` / 保存済 ${workerState.saved_count}件` : ''}
-              {workerState.failed_count > 0 ? ` / 失敗 ${workerState.failed_count}件` : ''}
-              {workerState.current_item_id ? ` · 処理中 #${workerState.current_item_id} (${workerState.current_method})` : ''}
-              {workerState.last_error ? ` · 直近エラー: ${workerState.last_error}` : ''}
-            </span>
-          )}
-          {workerState && workerState.failed_count > 0 && (
-            <button
-              type="button"
-              className="btn"
-              disabled={workerBusy}
-              onClick={resetAutoWorkerFailed}
-              style={{fontSize:11, padding:'2px 8px'}}
-              title="失敗してスキップ中のアイテムを再試行対象に戻します"
-            >
-              失敗をリセット
-            </button>
-          )}
-          <span style={{fontSize:11, color:'#64748b', marginLeft:'auto'}}>
-            Pixiv/Poipiku→Playwright · Twitter→標準 · その他→gallery-dl
-          </span>
         </div>
 
         <div className="cgm-panel-search" style={{display:'flex', alignItems:'center', gap:10, flexWrap:'wrap'}}>

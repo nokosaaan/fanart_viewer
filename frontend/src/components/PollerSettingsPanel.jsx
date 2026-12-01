@@ -62,7 +62,16 @@ export default function PollerSettingsPanel({ platform, label }) {
     }
   }
 
-  useEffect(() => { load() }, [load])
+  useEffect(() => {
+    load()
+    const timer = setInterval(() => {
+      fetch('/api/items/auto_fetch_worker/', { cache: 'no-store', credentials: 'same-origin' })
+        .then(r => r.ok ? r.json() : null)
+        .then(data => { if (data) setBgWorker(data) })
+        .catch(() => {})
+    }, 4000)
+    return () => clearInterval(timer)
+  }, [load])
 
   async function saveSettings(next) {
     setSaving(true)
@@ -183,8 +192,19 @@ export default function PollerSettingsPanel({ platform, label }) {
             )}
           </div>
 
-          {bgWorker.keep_running_in_background && (
-            <div style={{ paddingLeft: 22 }}>
+          <div style={{ paddingLeft: 22, display: 'flex', gap: 8, flexWrap: 'wrap' }}>
+            {bgWorker.failed_count > 0 && (
+              <button
+                type="button"
+                className="btn"
+                disabled={bgSaving}
+                style={{ fontSize: 12, padding: '4px 10px' }}
+                onClick={() => updateBgWorker({ reset_failed: true })}
+              >
+                失敗をリセット ({bgWorker.failed_count}件)
+              </button>
+            )}
+            {bgWorker.keep_running_in_background && (
               <button
                 type="button"
                 className="btn"
@@ -198,8 +218,8 @@ export default function PollerSettingsPanel({ platform, label }) {
               >
                 常駐をオフにして完全終了
               </button>
-            </div>
-          )}
+            )}
+          </div>
         </div>
       )}
     </div>
