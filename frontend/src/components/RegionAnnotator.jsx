@@ -170,7 +170,7 @@ export default function RegionAnnotator({
   if (!colorSamplerRef.current) colorSamplerRef.current = createImagePixelSampler()
   const [hoverColor, setHoverColor] = useState(null)
   const [cursorPos, setCursorPos] = useState(null)
-  const [loupeEnabled, setLoupeEnabled] = useState(true)
+  const [loupeEnabled, setLoupeEnabled] = useState(false)
 
   useEffect(() => {
     loadItemPreviews(item.id)
@@ -1227,7 +1227,8 @@ export default function RegionAnnotator({
           display: 'flex',
           flexDirection: 'column',
           gap: 6,
-          overflow: 'hidden',
+          overflowY: 'auto',
+          paddingRight: 2,
         }}
       >
       <div
@@ -1380,7 +1381,7 @@ export default function RegionAnnotator({
               )}
             </div>
           </div>
-          <div style={{ display: 'flex', flexDirection: 'column', gap: 4, flex: '1 1 0', minHeight: 0, overflow: 'hidden' }}>
+          <div style={{ display: 'flex', flexDirection: 'column', gap: 4 }}>
             {visibleBoxes.map((b, idx) => {
               const [x1, y1, x2, y2] = b.box
               const w = Math.max(0, Math.round(x2 - x1))
