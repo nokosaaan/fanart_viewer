@@ -602,9 +602,9 @@ export function ItemEditForm({ item, onClose, onSaved, closeLabel = 'キャン�
     return (
       <div style={{ display: 'flex', flexDirection: 'column', flex: '1 1 auto', minHeight: 0 }}>
         {/* 1行目: 画像(推論用画像一覧埋め込み + 別ページリンク) | 本文 | 個別提案開始 */}
-        <div style={{ display: 'grid', gridTemplateColumns: 'auto 1fr auto', gap: 8, marginBottom: 8, alignItems: 'stretch', flexShrink: 0 }}>
-          <div style={{ background: '#0f172a', borderRadius: 6, padding: 6, display: 'flex', flexDirection: 'column', gap: 4, maxWidth: 260 }}>
-            <div style={{ display: 'flex', alignItems: 'flex-start', gap: 6 }}>
+        <div style={{ display: 'grid', gridTemplateColumns: 'auto 1fr auto', gap: 6, marginBottom: 4, alignItems: 'center', flexShrink: 0 }}>
+          <div style={{ background: '#0f172a', borderRadius: 6, padding: '3px 6px', display: 'flex', alignItems: 'center', gap: 6, maxWidth: 260 }}>
+            <div style={{ display: 'flex', alignItems: 'center', gap: 5 }}>
               <a
                 href={`/?image_viewer=1&src=${encodeURIComponent(activePreviewUrl)}`}
                 target="_blank"
@@ -615,11 +615,11 @@ export function ItemEditForm({ item, onClose, onSaved, closeLabel = 'キャン�
                 <img
                   src={activePreviewUrl}
                   alt=""
-                  style={{ width: 72, height: 72, objectFit: 'cover', borderRadius: 4, background: '#1e293b', display: 'block', cursor: 'pointer' }}
+                  style={{ width: 42, height: 42, objectFit: 'cover', borderRadius: 4, background: '#1e293b', display: 'block', cursor: 'pointer' }}
                 />
               </a>
-              <div style={{ display: 'flex', flexDirection: 'column', gap: 4, minWidth: 0 }}>
-                <span style={{ color: '#f8fafc', fontWeight: 700, fontSize: 12 }}>#{item.id}</span>
+              <div style={{ display: 'flex', flexDirection: 'column', gap: 2, minWidth: 0 }}>
+                <span style={{ color: '#f8fafc', fontWeight: 700, fontSize: 11 }}>#{item.id}</span>
                 {item.link && (
                   <a
                     className="link-text"
@@ -628,14 +628,14 @@ export function ItemEditForm({ item, onClose, onSaved, closeLabel = 'キャン�
                     rel="noreferrer"
                     title="元リンクを開く(実際の画像を確認)"
                     style={{
-                      display: 'inline-flex', alignItems: 'center', gap: 4, padding: '3px 6px',
+                      display: 'inline-flex', alignItems: 'center', gap: 3, padding: '1px 5px',
                       borderRadius: 4, background: 'rgba(255,255,255,0.06)', border: '1px solid rgba(255,255,255,0.12)',
-                      color: '#94a3b8', fontSize: 11, textDecoration: 'none',
+                      color: '#94a3b8', fontSize: 10, textDecoration: 'none',
                     }}
                   >
                     {(() => {
                       const platform = getPlatformIcon(item.link)
-                      return platform ? <img src={platform.icon} alt={platform.label} style={{ width: 13, height: 13, borderRadius: 2 }} /> : null
+                      return platform ? <img src={platform.icon} alt={platform.label} style={{ width: 11, height: 11, borderRadius: 2 }} /> : null
                     })()}
                     <span>↗</span>
                   </a>
@@ -643,7 +643,7 @@ export function ItemEditForm({ item, onClose, onSaved, closeLabel = 'キャン�
               </div>
             </div>
             {images.length > 1 && (
-              <div style={{ display: 'flex', flexWrap: 'wrap', gap: 3, maxWidth: 248, maxHeight: 62, overflowY: 'auto' }} title="推論に使う画像を選択">
+              <div style={{ display: 'flex', flexWrap: 'wrap', gap: 2, maxWidth: 160, maxHeight: 42, overflow: 'hidden' }} title="推論に使う画像を選択">
                 <button
                   type="button"
                   onClick={() => setSelectedImageIndex(null)}
@@ -674,9 +674,9 @@ export function ItemEditForm({ item, onClose, onSaved, closeLabel = 'キャン�
             )}
           </div>
 
-          <div style={{ background: '#0f172a', borderRadius: 6, padding: '6px 8px', maxHeight: 112, overflowY: 'auto', minWidth: 0 }}>
-            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 3 }}>
-              <span style={{ fontSize: 10, fontWeight: 600, color: '#94a3b8', letterSpacing: '0.06em' }}>本文</span>
+          <div style={{ background: '#0f172a', borderRadius: 6, padding: '3px 6px', maxHeight: 48, overflow: 'hidden', minWidth: 0 }}>
+            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 1 }}>
+              <span style={{ fontSize: 9, fontWeight: 600, color: '#94a3b8', letterSpacing: '0.06em' }}>本文</span>
               {item.description && (
                 <button
                   type="button"
@@ -688,51 +688,51 @@ export function ItemEditForm({ item, onClose, onSaved, closeLabel = 'キャン�
                     setCopiedDesc(true)
                     setTimeout(() => setCopiedDesc(false), 1500)
                   }}
-                  style={{ padding: '1px 6px', fontSize: 10, background: 'rgba(255,255,255,0.08)', color: copiedDesc ? '#4ade80' : '#94a3b8' }}
+                  style={{ padding: '0 5px', fontSize: 9, background: 'rgba(255,255,255,0.08)', color: copiedDesc ? '#4ade80' : '#94a3b8' }}
                 >
                   {copiedDesc ? 'コピー完了' : 'コピー'}
                 </button>
               )}
             </div>
             {item.description ? (
-              <div style={{ fontSize: 12, color: '#cbd5e1', whiteSpace: 'pre-wrap', wordBreak: 'break-word', userSelect: 'text', lineHeight: 1.4 }}>
+              <div style={{ fontSize: 11, color: '#cbd5e1', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis', userSelect: 'text', lineHeight: 1.3 }} title={item.description}>
                 <HighlightedText text={item.description} />
               </div>
             ) : (
-              <div style={{ fontSize: 11, color: '#64748b', fontStyle: 'italic' }}>本文情報なし</div>
+              <div style={{ fontSize: 10, color: '#64748b', fontStyle: 'italic' }}>本文情報なし</div>
             )}
           </div>
 
-          <div style={{ background: '#0f172a', borderRadius: 6, padding: '6px 8px', display: 'flex', flexDirection: 'column', gap: 4, justifyContent: 'center', minWidth: 165, maxWidth: 220 }}>
+          <div style={{ background: '#0f172a', borderRadius: 6, padding: '4px 6px', display: 'flex', alignItems: 'center', gap: 6, flexWrap: 'wrap' }}>
             <button type="button" className="btn" onClick={runSuggest} disabled={suggesting}
-              style={{ fontSize: 12, background: '#2563eb', color: '#fff', padding: '5px 10px', fontWeight: 600 }}>
-              {suggesting ? '解析中…' : '🏷 個別提案開始'}
+              style={{ fontSize: 11, background: '#2563eb', color: '#fff', padding: '3px 8px', fontWeight: 600 }}>
+              {suggesting ? '解析中…' : '🏷 個別提案'}
             </button>
-            <label style={{ fontSize: 10, color: '#94a3b8', cursor: 'pointer', display: 'flex', alignItems: 'center', gap: 4 }}>
+            <label style={{ fontSize: 10, color: '#94a3b8', cursor: 'pointer', display: 'flex', alignItems: 'center', gap: 3 }}>
               <input type="checkbox" checked={suggestExternal} onChange={e => setSuggestExternal(e.target.checked)} disabled={suggesting} style={{ margin: 0 }} />
-              Danbooru照合
+              Danbooru
             </label>
             {haveTimm && (
-              <select value={suggestModel} onChange={e => setSuggestModel(e.target.value)} disabled={suggesting} style={{ fontSize: 11 }}>
-                <option value="default">標準モデル</option>
-                <option value="canary">最新モデル(重い)</option>
+              <select value={suggestModel} onChange={e => setSuggestModel(e.target.value)} disabled={suggesting} style={{ fontSize: 10, padding: '2px 4px' }}>
+                <option value="default">標準</option>
+                <option value="canary">最新(重)</option>
               </select>
             )}
-            {suggestError && <div style={{ fontSize: 10, color: '#f87171' }}>{suggestError}</div>}
+            {suggestError && <span style={{ fontSize: 10, color: '#f87171' }}>{suggestError}</span>}
             {!suggestError && suggestionResult && (
-              <div style={{ fontSize: 10, color: suggestionResult.added ? '#86efac' : '#f59e0b' }}>
-                {suggestionResult.added ? '提案を反映済み' : '提案候補なし'}
-              </div>
+              <span style={{ fontSize: 10, color: suggestionResult.added ? '#86efac' : '#f59e0b' }}>
+                {suggestionResult.added ? '反映済' : '候補なし'}
+              </span>
             )}
           </div>
         </div>
 
-        {/* 2行目: 左=TITLE + 大きめの候補TITLE | 右=ARTIST / SITUATION / TAGS を縦3等分 */}
-        <div style={{ display: 'grid', gridTemplateColumns: '1.15fr 1fr', gap: 8, marginBottom: 8, alignItems: 'stretch', flexShrink: 0 }}>
-          <div style={{ background: '#0f172a', borderRadius: 6, padding: '8px 10px', minWidth: 0, display: 'flex', flexDirection: 'column', gap: 8 }}>
+        {/* 2行目: 超コンパクトなメタデータ行 (TITLE+候補 | ARTIST/SITUATION/TAGS) */}
+        <div style={{ display: 'grid', gridTemplateColumns: '1.15fr 1fr', gap: 6, marginBottom: 4, alignItems: 'stretch', flexShrink: 0 }}>
+          <div style={{ background: '#0f172a', borderRadius: 6, padding: '4px 8px', minWidth: 0, display: 'flex', flexDirection: 'column', gap: 4 }}>
             <div>
-              <div style={{ display: 'flex', alignItems: 'center', gap: 6, marginBottom: 4, flexWrap: 'wrap' }}>
-                <label style={{ color: '#94a3b8', fontSize: 10, fontWeight: 600, letterSpacing: '0.06em', display: 'block' }}>TITLE ★</label>
+              <div style={{ display: 'flex', alignItems: 'center', gap: 6, marginBottom: 2, flexWrap: 'wrap' }}>
+                <label style={{ color: '#94a3b8', fontSize: 9, fontWeight: 600, letterSpacing: '0.06em', display: 'block' }}>TITLE ★</label>
                 {titleMismatchWarning && (
                   <span
                     title={titleMismatchWarning}
@@ -760,76 +760,72 @@ export function ItemEditForm({ item, onClose, onSaved, closeLabel = 'キャン�
               />
             </div>
             {(titleSuggestions.length > 0 || titleCandidates.length > 0) && (
-              <div style={{ flex: 1, display: 'flex', flexDirection: 'column', gap: 4 }}>
-                <div style={{ fontSize: 10, color: '#94a3b8', fontWeight: 600, letterSpacing: '0.04em' }}>
-                  候補TITLE（クリックで選択/解除）
-                </div>
-                <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6, alignContent: 'flex-start' }}>
-                  {(showAllTitles ? titleSuggestions : titleSuggestions.slice(0, 6)).map(t => {
-                    const isAdded = titleList.includes(t.name)
-                    return (
-                      <button key={t.name} type="button" onClick={() => toggleTitleCandidate(t.name)}
-                        style={{
-                          fontSize: 12,
-                          fontWeight: isAdded ? 700 : 500,
-                          padding: '6px 12px',
-                          borderRadius: 6,
-                          border: isAdded ? '1px solid #22c55e' : (t.group_mismatch ? '1px solid #f59e0b' : '1px solid #475569'),
-                          cursor: 'pointer',
-                          background: isAdded ? '#166534' : (t.group_mismatch ? 'rgba(120, 53, 15, 0.45)' : '#1e293b'),
-                          color: '#f1f5f9',
-                          display: 'inline-flex',
-                          alignItems: 'center',
-                          gap: 6,
-                        }}
-                        title={t.group_mismatch ? `⚠️ 提案キャラの所属グループと一致しません (score ${t.score})` : `score ${t.score}`}
-                      >
-                        <span>{isAdded ? '✓' : '＋'} {t.group_mismatch ? '⚠️ ' : ''}{t.name}</span>
-                        <span style={{ fontSize: 10, opacity: 0.75 }}>{t.score}</span>
-                      </button>
-                    )
-                  })}
-                  {titleSuggestions.length > 6 && (
-                    <button type="button" className="btn" onClick={() => setShowAllTitles(v => !v)} style={{ fontSize: 11, padding: '4px 8px' }}>
-                      {showAllTitles ? '▲ 閉じる' : `+${titleSuggestions.length - 6}件`}
+              <div style={{ display: 'flex', flexWrap: 'wrap', gap: 4, alignItems: 'center' }}>
+                <span style={{ fontSize: 9, color: '#94a3b8', fontWeight: 600 }}>候補:</span>
+                {(showAllTitles ? titleSuggestions : titleSuggestions.slice(0, 5)).map(t => {
+                  const isAdded = titleList.includes(t.name)
+                  return (
+                    <button key={t.name} type="button" onClick={() => toggleTitleCandidate(t.name)}
+                      style={{
+                        fontSize: 11,
+                        fontWeight: isAdded ? 700 : 500,
+                        padding: '2px 7px',
+                        borderRadius: 4,
+                        border: isAdded ? '1px solid #22c55e' : (t.group_mismatch ? '1px solid #f59e0b' : '1px solid #475569'),
+                        cursor: 'pointer',
+                        background: isAdded ? '#166534' : (t.group_mismatch ? 'rgba(120, 53, 15, 0.45)' : '#1e293b'),
+                        color: '#f1f5f9',
+                        display: 'inline-flex',
+                        alignItems: 'center',
+                        gap: 4,
+                      }}
+                      title={t.group_mismatch ? `⚠️ 提案キャラの所属グループと一致しません (score ${t.score})` : `score ${t.score}`}
+                    >
+                      <span>{isAdded ? '✓' : '＋'}{t.group_mismatch ? '⚠️' : ''}{t.name}</span>
+                      <span style={{ fontSize: 9, opacity: 0.75 }}>{t.score}</span>
                     </button>
-                  )}
-                  {titleSuggestions.length === 0 && titleCandidates.slice(0, 6).map(t => {
-                    const isAdded = titleList.includes(t)
-                    return (
-                      <button key={t} type="button" onClick={() => toggleTitleCandidate(t)}
-                        style={{
-                          fontSize: 12,
-                          fontWeight: isAdded ? 700 : 500,
-                          padding: '6px 12px',
-                          borderRadius: 6,
-                          border: isAdded ? '1px solid #22c55e' : '1px solid #92400e',
-                          cursor: 'pointer',
-                          background: isAdded ? '#166534' : '#78350f',
-                          color: '#fef3c7',
-                        }}
-                      >
-                        {isAdded ? '✓ ' : '＋ '}{t}
-                      </button>
-                    )
-                  })}
-                </div>
+                  )
+                })}
+                {titleSuggestions.length > 5 && (
+                  <button type="button" className="btn" onClick={() => setShowAllTitles(v => !v)} style={{ fontSize: 10, padding: '1px 6px' }}>
+                    {showAllTitles ? '▲' : `+${titleSuggestions.length - 5}`}
+                  </button>
+                )}
+                {titleSuggestions.length === 0 && titleCandidates.slice(0, 5).map(t => {
+                  const isAdded = titleList.includes(t)
+                  return (
+                    <button key={t} type="button" onClick={() => toggleTitleCandidate(t)}
+                      style={{
+                        fontSize: 11,
+                        fontWeight: isAdded ? 700 : 500,
+                        padding: '2px 7px',
+                        borderRadius: 4,
+                        border: isAdded ? '1px solid #22c55e' : '1px solid #92400e',
+                        cursor: 'pointer',
+                        background: isAdded ? '#166534' : '#78350f',
+                        color: '#fef3c7',
+                      }}
+                    >
+                      {isAdded ? '✓' : '＋'}{t}
+                    </button>
+                  )
+                })}
               </div>
             )}
           </div>
 
-          <div style={{ display: 'grid', gridTemplateRows: 'repeat(3, minmax(0, 1fr))', gap: 6, minWidth: 0 }}>
-            <div style={{ background: '#0f172a', borderRadius: 6, padding: '5px 8px', minWidth: 0, display: 'flex', alignItems: 'center', gap: 8 }}>
-              <label style={{ color: '#94a3b8', fontSize: 10, fontWeight: 600, letterSpacing: '0.06em', width: 64, flexShrink: 0 }}>ARTIST</label>
+          <div style={{ display: 'grid', gridTemplateRows: 'repeat(3, minmax(0, 1fr))', gap: 3, minWidth: 0 }}>
+            <div style={{ background: '#0f172a', borderRadius: 5, padding: '2px 6px', minWidth: 0, display: 'flex', alignItems: 'center', gap: 6 }}>
+              <label style={{ color: '#94a3b8', fontSize: 9, fontWeight: 600, letterSpacing: '0.06em', width: 54, flexShrink: 0 }}>ARTIST</label>
               <input
-                style={{ flex: 1, minWidth: 0, background: '#1e293b', color: '#f1f5f9', border: '1px solid #334155', borderRadius: 4, padding: '4px 8px', fontSize: 12, boxSizing: 'border-box' }}
+                style={{ flex: 1, minWidth: 0, background: '#1e293b', color: '#f1f5f9', border: '1px solid #334155', borderRadius: 4, padding: '2px 6px', fontSize: 11, boxSizing: 'border-box' }}
                 value={artist} onChange={e => setArtist(e.target.value)}
                 placeholder="作者名 / ID"
               />
             </div>
 
-            <div style={{ background: '#0f172a', borderRadius: 6, padding: '5px 8px', minWidth: 0, display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
-              <label style={{ color: '#94a3b8', fontSize: 10, fontWeight: 600, letterSpacing: '0.06em', width: 64, flexShrink: 0 }}>SITUATION</label>
+            <div style={{ background: '#0f172a', borderRadius: 5, padding: '2px 6px', minWidth: 0, display: 'flex', alignItems: 'center', gap: 6, flexWrap: 'wrap' }}>
+              <label style={{ color: '#94a3b8', fontSize: 9, fontWeight: 600, letterSpacing: '0.06em', width: 54, flexShrink: 0 }}>SITUATION</label>
               <div style={{ display: 'flex', gap: 3, flexWrap: 'wrap', alignItems: 'center', flex: 1, minWidth: 0 }}>
                 {situationsList.map(s => (
                   <button key={s.value} type="button" onClick={() => setSituation(prev => prev === s.value ? '' : s.value)}
@@ -855,10 +851,10 @@ export function ItemEditForm({ item, onClose, onSaved, closeLabel = 'キャン�
               </div>
             </div>
 
-            <div style={{ background: '#0f172a', borderRadius: 6, padding: '5px 8px', minWidth: 0, display: 'flex', alignItems: 'center', gap: 8 }}>
-              <label style={{ color: '#94a3b8', fontSize: 10, fontWeight: 600, letterSpacing: '0.06em', width: 64, flexShrink: 0 }}>TAGS</label>
+            <div style={{ background: '#0f172a', borderRadius: 5, padding: '2px 6px', minWidth: 0, display: 'flex', alignItems: 'center', gap: 6 }}>
+              <label style={{ color: '#94a3b8', fontSize: 9, fontWeight: 600, letterSpacing: '0.06em', width: 54, flexShrink: 0 }}>TAGS</label>
               <input
-                style={{ flex: 1, minWidth: 0, background: '#1e293b', color: '#f1f5f9', border: '1px solid #334155', borderRadius: 4, padding: '4px 8px', fontSize: 12, boxSizing: 'border-box' }}
+                style={{ flex: 1, minWidth: 0, background: '#1e293b', color: '#f1f5f9', border: '1px solid #334155', borderRadius: 4, padding: '2px 6px', fontSize: 11, boxSizing: 'border-box' }}
                 value={tags} onChange={e => setTags(e.target.value)}
                 placeholder="tag1, tag2, tag3"
               />
@@ -866,11 +862,8 @@ export function ItemEditForm({ item, onClose, onSaved, closeLabel = 'キャン�
           </div>
         </div>
 
-        {/* 3行目: 領域 (SOLO以外: スクロール禁止・1画面に自動フィット) または キャラ (SOLOのみ) */}
-        <div style={!isSolo
-          ? { flex: '1 1 0', minHeight: 0, overflow: 'hidden', display: 'flex', flexDirection: 'column' }
-          : { flex: '1 1 auto', minHeight: 0, overflowY: 'auto', paddingRight: 2 }
-        }>
+        {/* 3行目: 領域指定（スクロール禁止・残り全高を占有）＋ キャラ選択（コンパクト） */}
+        <div style={{ flex: '1 1 0', minHeight: 0, overflow: 'hidden', display: 'flex', flexDirection: 'column', gap: 4 }}>
           {regionSlot}
 
           {!isSolo ? (
@@ -922,41 +915,43 @@ export function ItemEditForm({ item, onClose, onSaved, closeLabel = 'キャン�
               )}
             </div>
           ) : (
-            <div style={{ background: '#0f172a', borderRadius: 6, padding: '8px 10px' }}>
-              <label style={{ color: '#94a3b8', fontSize: 11, fontWeight: 600, letterSpacing: '0.06em', display: 'block', marginBottom: 6 }}>
-                キャラ (SOLOのみ)
-              </label>
-              {charCandidates.length > 0 && (
-                <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6, marginBottom: 8 }}>
-                  {(showAllChars ? charCandidates : charCandidates.slice(0, COLLAPSED_CANDIDATES)).map(c => {
-                    const isAdded = charList.includes(c.name)
-                    const brief = formatContributorsBrief(c.contributors)
-                    return (
-                      <button key={c.name} type="button" onClick={() => toggleCharCandidate(c.name)}
-                        style={{
-                          fontSize: 12, padding: '4px 10px', borderRadius: 4, border: 'none', cursor: 'pointer',
-                          background: isAdded ? '#166534' : '#334155', color: '#f1f5f9',
-                          display: 'inline-flex', alignItems: 'center', gap: 6, flexWrap: 'wrap',
-                        }}
-                        title={formatContributorsTooltip(c)}
-                      >
-                        <span>{isAdded ? '✓ ' : '＋ '}{c.name}</span>
-                        <span style={{ fontSize: 10, opacity: 0.75 }}>({c.score})</span>
-                        {brief && (
-                          <span style={{ fontSize: 10, color: '#93c5fd', background: 'rgba(15,23,42,0.55)', padding: '1px 5px', borderRadius: 3 }}>
-                            {brief}
-                          </span>
-                        )}
+            <div style={{ background: '#0f172a', borderRadius: 6, padding: '4px 8px', flexShrink: 0 }}>
+              <div style={{ display: 'flex', alignItems: 'center', gap: 5, flexWrap: 'wrap', marginBottom: 4 }}>
+                <label style={{ color: '#94a3b8', fontSize: 10, fontWeight: 600, letterSpacing: '0.06em' }}>
+                  キャラ (SOLO)
+                </label>
+                {charCandidates.length > 0 && (
+                  <>
+                    {(showAllChars ? charCandidates : charCandidates.slice(0, COLLAPSED_CANDIDATES)).map(c => {
+                      const isAdded = charList.includes(c.name)
+                      const brief = formatContributorsBrief(c.contributors)
+                      return (
+                        <button key={c.name} type="button" onClick={() => toggleCharCandidate(c.name)}
+                          style={{
+                            fontSize: 11, padding: '2px 7px', borderRadius: 4, border: 'none', cursor: 'pointer',
+                            background: isAdded ? '#166534' : '#334155', color: '#f1f5f9',
+                            display: 'inline-flex', alignItems: 'center', gap: 4, flexWrap: 'wrap',
+                          }}
+                          title={formatContributorsTooltip(c)}
+                        >
+                          <span>{isAdded ? '✓ ' : '＋ '}{c.name}</span>
+                          <span style={{ fontSize: 9, opacity: 0.75 }}>({c.score})</span>
+                          {brief && (
+                            <span style={{ fontSize: 9, color: '#93c5fd', background: 'rgba(15,23,42,0.55)', padding: '0 4px', borderRadius: 3 }}>
+                              {brief}
+                            </span>
+                          )}
+                        </button>
+                      )
+                    })}
+                    {charCandidates.length > COLLAPSED_CANDIDATES && (
+                      <button type="button" className="btn" onClick={() => setShowAllChars(v => !v)} style={{ fontSize: 10, padding: '1px 6px' }}>
+                        {showAllChars ? '▲' : `+${charCandidates.length - COLLAPSED_CANDIDATES}`}
                       </button>
-                    )
-                  })}
-                  {charCandidates.length > COLLAPSED_CANDIDATES && (
-                    <button type="button" className="btn" onClick={() => setShowAllChars(v => !v)} style={{ fontSize: 11, padding: '3px 8px' }}>
-                      {showAllChars ? '▲' : `+${charCandidates.length - COLLAPSED_CANDIDATES}件`}
-                    </button>
-                  )}
-                </div>
-              )}
+                    )}
+                  </>
+                )}
+              </div>
               <CharacterPicker charList={charList} setCharList={setCharList} allChars={allChars} titles={titleList} defaultGroupsVisible={false} />
             </div>
           )}
@@ -1670,14 +1665,14 @@ export function ItemQueuePanel({
       {error && <div style={{marginTop:6, fontSize:12, color:'#f87171', flexShrink: 0}}>{error}</div>}
 
       <div style={compactQueueLayout
-        ? { display:'flex', gap:8, marginTop:8, paddingTop:8, borderTop:'1px solid #334155', flexShrink: 0 }
+        ? { display:'flex', gap:8, marginTop:4, paddingTop:4, borderTop:'1px solid #334155', flexShrink: 0 }
         : { display:'flex', gap:8, marginTop:16 }
       }>
-        <button className="btn" style={{background:'#3b82f6', color:'#fff', padding:'8px 24px', fontSize:14, fontWeight:600}}
+        <button className="btn" style={{background:'#3b82f6', color:'#fff', padding: compactQueueLayout ? '5px 20px' : '8px 24px', fontSize:13, fontWeight:600}}
           onClick={handleSave} disabled={saving}>
           {saving ? '保存中…' : '保存'}
         </button>
-        <button className="btn" style={{padding:'8px 16px'}} onClick={onClose}>{closeLabel}</button>
+        <button className="btn" style={{padding: compactQueueLayout ? '5px 14px' : '8px 16px', fontSize: 13}} onClick={onClose}>{closeLabel}</button>
       </div>
     </div>
   )
