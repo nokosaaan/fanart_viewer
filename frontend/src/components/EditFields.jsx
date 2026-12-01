@@ -866,12 +866,15 @@ export function ItemEditForm({ item, onClose, onSaved, closeLabel = 'キャン�
           </div>
         </div>
 
-        {/* 3行目: 領域 (SOLO以外) または キャラ (SOLOのみ) — 残り高さを埋めてスクロール可能 */}
-        <div style={{ flex: '1 1 auto', minHeight: 0, overflowY: 'auto', paddingRight: 2 }}>
+        {/* 3行目: 領域 (SOLO以外: スクロール禁止・1画面に自動フィット) または キャラ (SOLOのみ) */}
+        <div style={!isSolo
+          ? { flex: '1 1 0', minHeight: 0, overflow: 'hidden', display: 'flex', flexDirection: 'column' }
+          : { flex: '1 1 auto', minHeight: 0, overflowY: 'auto', paddingRight: 2 }
+        }>
           {regionSlot}
 
           {!isSolo ? (
-            <div style={{ marginTop: 6 }}>
+            <div style={{ marginTop: 4, flexShrink: 0 }}>
               {charCandidates.length > 0 && (
                 <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6, marginBottom: 6, alignItems: 'center' }}>
                   <span style={{ fontSize: 10, color: '#94a3b8', fontWeight: 600 }}>提案キャラ根拠:</span>
@@ -1600,13 +1603,13 @@ export function ItemQueuePanel({
   }
 
   const regionSection = (
-    <div>
+    <div style={compactQueueLayout ? { flex: '1 1 0', minHeight: 0, display: 'flex', flexDirection: 'column', overflow: 'hidden' } : undefined}>
       {showRegionSection ? (
         <div style={compactQueueLayout
-          ? {marginTop:4, marginBottom:6, background:'#0f172a', borderRadius:6, padding:'8px 10px'}
-          : {marginTop:16, marginBottom:16, background:'#0f172a', borderRadius:8, padding:'12px 14px'}
+          ? { marginTop: 4, marginBottom: 4, background: '#0f172a', borderRadius: 6, padding: '6px 8px', flex: '1 1 0', minHeight: 0, display: 'flex', flexDirection: 'column', overflow: 'hidden' }
+          : { marginTop: 16, marginBottom: 16, background: '#0f172a', borderRadius: 8, padding: '12px 14px' }
         }>
-          <div style={{display:'flex', justifyContent:'space-between', alignItems:'center', marginBottom: compactQueueLayout ? 6 : 10}}>
+          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: compactQueueLayout ? 4 : 10, flexShrink: 0 }}>
             <label style={{color:'#94a3b8', fontSize:11, fontWeight:600, letterSpacing:'0.08em', textTransform:'uppercase', display:'block'}}>
               領域ラベル付け <span style={{fontWeight:400, textTransform:'none', fontSize:11}}>— 複数キャラが写っている場合、どの矩形が誰かを割り当ててください</span>
             </label>

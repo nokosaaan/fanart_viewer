@@ -74,6 +74,8 @@ export default function RegionAnnotator({
   const [boxes, setBoxes] = useState([])               // [{id, imageIndex, box:[x1,y1,x2,y2], characters:string[]}]
   const [naturalSize, setNaturalSize] = useState(null) // {width, height} of the currently-displayed image
   const [displaySize, setDisplaySize] = useState({ width: 0, height: 0 }) // rendered size of <img> tracked via ResizeObserver
+  const [leftCellSize, setLeftCellSize] = useState({ width: 0, height: 0 }) // available size of left image cell
+  const leftCellRef = useRef(null)
   const [detecting, setDetecting] = useState(false)
   const [segmenting, setSegmenting] = useState(false)
   const [saving, setSaving] = useState(false)
@@ -275,6 +277,38 @@ export default function RegionAnnotator({
     return () => window.removeEventListener('resize', syncSize)
   }, [previewUrl])
 
+  useEffect(() => {
+    const cell = leftCellRef.current
+    if (!cell) return
+    const syncCell = () => {
+      const w = cell.clientWidth
+      const h = cell.clientHeight
+      if (w > 0 && h > 0) {
+        setLeftCellSize(prev => (prev.width === w && prev.height === h ? prev : { width: w, height: h }))
+      }
+    }
+    syncCell()
+    if (typeof ResizeObserver !== 'undefined') {
+      const ro = new ResizeObserver(syncCell)
+      ro.observe(cell)
+      return () => ro.disconnect()
+    }
+    window.addEventListener('resize', syncCell)
+    return () => window.removeEventListener('resize', syncCell)
+  }, [])
+
+  const fittedSize = useMemo(() => {
+    if (!naturalSize || naturalSize.width <= 0 || naturalSize.height <= 0) return null
+    if (!leftCellSize.width || !leftCellSize.height) return null
+    const maxW = Math.max(40, leftCellSize.width)
+    const maxH = Math.max(40, leftCellSize.height - 22) // 22px headroom for top box labels
+    const ratio = Math.min(1, maxW / naturalSize.width, maxH / naturalSize.height)
+    return {
+      width: Math.max(1, Math.floor(naturalSize.width * ratio)),
+      height: Math.max(1, Math.floor(naturalSize.height * ratio)),
+    }
+  }, [naturalSize, leftCellSize])
+
   const visibleBoxes = boxes.filter(b => b.imageIndex === currentImageIndex)
 
   // Sort boxes so that smaller boxes appear in front (higher z-index and later DOM order)
@@ -354,8 +388,9 @@ export default function RegionAnnotator({
   }
 
   function scale() {
-    if (!imgRef.current || !naturalSize || naturalSize.width <= 0) return 1
-    const w = imgRef.current.clientWidth || displaySize.width
+    if (!naturalSize || naturalSize.width <= 0) return 1
+    if (fittedSize && fittedSize.width > 0) return fittedSize.width / naturalSize.width
+    const w = (imgRef.current && imgRef.current.clientWidth) || displaySize.width
     return w > 0 ? (w / naturalSize.width) : 1
   }
 
@@ -693,12 +728,12 @@ export default function RegionAnnotator({
     : (!scoped ? 'このタイトルに紐づくグループがないため全キャラを表示中' : null)
 
   return (
-    <div>
-      {error && <div style={{ color: '#f87171', marginBottom: 10, fontSize: 13 }}>{error}</div>}
-      {notice && <div style={{ color: '#93c5fd', marginBottom: 10, fontSize: 13 }}>{notice}</div>}
+    <div style={{ flex: '1 1 0', minHeight: 0, display: 'flex', flexDirection: 'column', overflow: 'hidden' }}>
+      {error && <div style={{ color: '#f87171', marginBottom: 4, fontSize: 12, flexShrink: 0 }}>{error}</div>}
+      {notice && <div style={{ color: '#93c5fd', marginBottom: 4, fontSize: 12, flexShrink: 0 }}>{notice}</div>}
 
       {images.length > 1 && (
-        <div style={{ marginBottom: 10, display: 'flex', gap: 6, flexWrap: 'wrap' }}>
+        <div style={{ marginBottom: 6, display: 'flex', gap: 6, flexWrap: 'wrap', flexShrink: 0 }}>
           {images.map(img => (
             <button key={img.id ?? img.index} className="btn" style={{ fontSize: 12 }}
               onClick={() => { setCurrentImageIndex(img.index); setSelectedBoxIds(new Set()) }}
@@ -761,7 +796,7 @@ export default function RegionAnnotator({
         </div>
       )}
 
-      <div style={{ marginBottom: 10, display: 'flex', gap: 8, alignItems: 'center', flexWrap: 'wrap' }}>
+      <div style={{ marginBottom: 6, display: 'flex', gap: 6, alignItems: 'center', flexWrap: 'wrap', flexShrink: 0 }}>
         <button className="btn" onClick={runDetect} disabled={detecting}>
           {detecting ? '検出中…' : '🔍 自動検出'}
         </button>
@@ -930,27 +965,30 @@ export default function RegionAnnotator({
             ))}
           </div>
         )}
+        {naturalSize && (fittedSize || displaySize.width > 0) && (
+          <span style={{ fontSize: 11, color: '#64748b', whiteSpace: 'nowrap', marginLeft: quickPickChars.length > 0 ? 4 : 'auto' }}>
+            {Math.round((((fittedSize ? fittedSize.width : displaySize.width) / naturalSize.width)) * 100)}% ({naturalSize.width}×{naturalSize.height})
+          </span>
+        )}
       </div>
 
-      {!compact && (
-        <div style={{ marginBottom: 10, fontSize: 12, color: '#94a3b8', display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 12, flexWrap: 'wrap' }}>
-          <span>
-            画像上をドラッグすると手動で矩形を追加できます。矩形をクリックしてキャラ名を割り当ててください(1画像内に同じキャラが何回登場してもそれぞれ指定できます)。
-            Shift/Ctrl+クリックで複数選択、または「📌 スタンプ割当」で同じキャラを連続クリックして一括入力できます。
-          </span>
-          {naturalSize && displaySize.width > 0 && (
-            <span style={{ fontSize: 11, color: '#64748b', whiteSpace: 'nowrap' }}>
-              表示倍率: {Math.round((displaySize.width / naturalSize.width) * 100)}% (原寸 {naturalSize.width}×{naturalSize.height})
-            </span>
-          )}
-        </div>
-      )}
-
-      <div style={{ display: 'grid', gridTemplateColumns: 'minmax(0, 1fr) minmax(0, 1fr)', gap: 12, alignItems: 'start' }}>
-      <div style={{ minWidth: 0, display: 'flex', justifyContent: 'center', alignItems: 'flex-start', paddingTop: 20 }}>
+      <div style={{ flex: '1 1 0', minHeight: 0, display: 'grid', gridTemplateColumns: 'minmax(0, 1fr) minmax(0, 1fr)', gap: 10, alignItems: 'stretch', overflow: 'hidden' }}>
+      <div
+        ref={leftCellRef}
+        style={{ minWidth: 0, minHeight: 0, height: '100%', display: 'flex', justifyContent: 'center', alignItems: 'flex-start', paddingTop: 22, boxSizing: 'border-box', overflow: 'hidden' }}
+      >
       <div
         ref={containerRef}
-        style={{ position: 'relative', display: 'inline-block', maxWidth: '100%', cursor: stampChar ? 'copy' : 'crosshair', userSelect: 'none' }}
+        style={{
+          position: 'relative',
+          display: 'inline-block',
+          width: fittedSize ? fittedSize.width : undefined,
+          height: fittedSize ? fittedSize.height : undefined,
+          maxWidth: '100%',
+          maxHeight: '100%',
+          cursor: stampChar ? 'copy' : 'crosshair',
+          userSelect: 'none',
+        }}
         onMouseDown={handleMouseDown}
         onMouseMove={handleMouseMove}
         onMouseUp={handleMouseUp}
@@ -969,10 +1007,10 @@ export default function RegionAnnotator({
           alt={`item-${item.id}`}
           draggable={false}
           style={{
+            width: fittedSize ? fittedSize.width : 'auto',
+            height: fittedSize ? fittedSize.height : 'auto',
             maxWidth: '100%',
-            maxHeight: compact ? '46vh' : 'max(320px, calc(100vh - 280px))',
-            width: 'auto',
-            height: 'auto',
+            maxHeight: '100%',
             display: 'block',
           }}
           onLoad={e => {
@@ -1178,17 +1216,18 @@ export default function RegionAnnotator({
       </div>
       </div>
 
-      {/* Right-side column: character assignment panel + region list */}
+      {/* Right-side column: character assignment panel + region list (no scrolling) */}
       <div
         onClick={ev => ev.stopPropagation()}
         onMouseDown={ev => ev.stopPropagation()}
         style={{
           minWidth: 0,
+          minHeight: 0,
+          height: '100%',
           display: 'flex',
           flexDirection: 'column',
-          gap: 8,
-          maxHeight: compact ? '46vh' : 'max(320px, calc(100vh - 260px))',
-          overflowY: 'auto',
+          gap: 6,
+          overflow: 'hidden',
         }}
       >
       <div
@@ -1196,7 +1235,9 @@ export default function RegionAnnotator({
           background: '#1e293b',
           border: '1px solid #334155',
           borderRadius: 6,
-          padding: 10,
+          padding: 8,
+          flexShrink: 0,
+          overflow: 'hidden',
         }}
       >
         {selectedBoxIds.size > 0 ? (
@@ -1254,7 +1295,7 @@ export default function RegionAnnotator({
               }}
             />
             {scopeHint && <div style={{ fontSize: 11, color: '#64748b', marginBottom: 6 }}>{scopeHint}</div>}
-            <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6, maxHeight: 260, overflowY: 'auto' }}>
+            <div style={{ display: 'flex', flexWrap: 'wrap', gap: 4, overflow: 'hidden' }}>
               {charSuggestions.map(c => {
                 const assigned = isAssignedToAllSelected(c)
                 return (
@@ -1339,7 +1380,7 @@ export default function RegionAnnotator({
               )}
             </div>
           </div>
-          <div style={{ display: 'flex', flexDirection: 'column', gap: 4, maxHeight: compact ? 160 : 220, overflowY: 'auto' }}>
+          <div style={{ display: 'flex', flexDirection: 'column', gap: 4, flex: '1 1 0', minHeight: 0, overflow: 'hidden' }}>
             {visibleBoxes.map((b, idx) => {
               const [x1, y1, x2, y2] = b.box
               const w = Math.max(0, Math.round(x2 - x1))
@@ -1470,9 +1511,9 @@ export default function RegionAnnotator({
         />
       )}
 
-      <div style={{ marginTop: compact ? 6 : 14, display: 'flex', gap: 8, alignItems: 'center', flexWrap: 'wrap' }}>
+      <div style={{ marginTop: 6, display: 'flex', gap: 8, alignItems: 'center', flexWrap: 'wrap', flexShrink: 0 }}>
         {showOwnActions && (
-          <button className="btn" style={{ background: '#3b82f6', color: '#fff', padding: '8px 20px', fontWeight: 600 }}
+          <button className="btn" style={{ background: '#3b82f6', color: '#fff', padding: '6px 18px', fontWeight: 600 }}
             onClick={save} disabled={saving}>
             {saving ? '保存中…' : '保存(全画像分をまとめて保存)'}
           </button>

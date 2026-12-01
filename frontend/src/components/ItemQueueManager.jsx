@@ -953,15 +953,15 @@ export default function ItemQueueManager({ onClose, standalone = false, allItems
           )}
         </div>
 
-        <div style={mode === 'attention'
-          ? { flex: 1, padding: 10, overflow: 'hidden', display: 'flex', flexDirection: 'column', minHeight: 0 }
+        <div style={(mode === 'attention' || mode === 'regions' || (mode === 'mismatch' && annotating))
+          ? { flex: 1, padding: 8, overflow: 'hidden', display: 'flex', flexDirection: 'column', minHeight: 0 }
           : { flex: 1, padding: 16, overflowY: 'auto' }
         }>
           {!selected ? (
             <div className="cgm-empty-hint">左のリストから項目を選んでください</div>
           ) : mode === 'regions' ? (
-            <div style={{ background: '#1e293b', borderRadius: 8, padding: '12px 16px' }}>
-              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 10, gap: 8, flexWrap: 'wrap' }}>
+            <div style={{ background: '#1e293b', borderRadius: 8, padding: '8px 12px', flex: '1 1 auto', minHeight: 0, display: 'flex', flexDirection: 'column', overflow: 'hidden' }}>
+              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 6, gap: 8, flexWrap: 'wrap', flexShrink: 0 }}>
                 <span style={{ display: 'flex', alignItems: 'center', gap: 10, flexWrap: 'wrap' }}>
                   <span style={{ color: '#f8fafc', fontWeight: 700, fontSize: 15 }}>Item #{selected.id}</span>
                   {selected.situation && <span className={`situation-chip s-${selected.situation.toLowerCase()}`}>{selected.situation}</span>}
@@ -998,9 +998,9 @@ export default function ItemQueueManager({ onClose, standalone = false, allItems
                 }
                 return (
                   <div style={{
-                    marginBottom: 10, padding: '6px 10px', borderRadius: 6,
+                    marginBottom: 6, padding: '4px 8px', borderRadius: 6,
                     background: '#0f172a', border: '1px solid #334155',
-                    display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap',
+                    display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap', flexShrink: 0,
                   }}>
                     <span style={{ fontSize: 11, fontWeight: 600, color: '#94a3b8', letterSpacing: '0.06em' }}>TITLE</span>
                     <div style={{ display: 'flex', flexWrap: 'wrap', gap: 4, alignItems: 'center' }}>
@@ -1173,8 +1173,8 @@ export default function ItemQueueManager({ onClose, standalone = false, allItems
               )
             })()
           ) : (
-            <div style={{ background: '#1e293b', borderRadius: 8, padding: '16px 20px' }}>
-              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 16 }}>
+            <div style={{ background: '#1e293b', borderRadius: 8, padding: '8px 12px', flex: '1 1 auto', minHeight: 0, display: 'flex', flexDirection: 'column', overflow: 'hidden' }}>
+              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 6, flexShrink: 0 }}>
                 <span style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
                   <span style={{ color: '#f8fafc', fontWeight: 700, fontSize: 16 }}>Item #{selected.id}</span>
                   <SourceLink item={selected} />
